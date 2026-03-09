@@ -320,150 +320,146 @@
 <div class="toast" id="toast">✓ Formulario enviado correctamente</div>
 
 <script>
-  // ─── XML de datos simulado (reemplaza por tu endpoint real) ───────────────
-  const XML_PAISES = `<?xml version="1.0" encoding="UTF-8"?>
-<paises>
-  <pais id="CO">Colombia</pais>
-  <pais id="MX">México</pais>
-  <pais id="AR">Argentina</pais>
-  <pais id="PE">Perú</pais>
-  <pais id="CL">Chile</pais>
-</paises>`;
+  // ─── Archivo XML externo ──────────────────────────────────────────────────
+  const XML_URL = 'XMLPRUEBA.xml';
 
-  const XML_DEPARTAMENTOS = {
-    CO: `<?xml version="1.0" encoding="UTF-8"?>
-<departamentos>
-  <depto id="ANT">Antioquia</depto>
-  <depto id="CUN">Cundinamarca</depto>
-  <depto id="VAC">Valle del Cauca</depto>
-  <depto id="ATL">Atlántico</depto>
-</departamentos>`,
-    MX: `<?xml version="1.0" encoding="UTF-8"?>
-<departamentos>
-  <depto id="CDMX">Ciudad de México</depto>
-  <depto id="JAL">Jalisco</depto>
-  <depto id="NLE">Nuevo León</depto>
-  <depto id="PUE">Puebla</depto>
-</departamentos>`,
-    AR: `<?xml version="1.0" encoding="UTF-8"?>
-<departamentos>
-  <depto id="BA">Buenos Aires</depto>
-  <depto id="CBA">Córdoba</depto>
-  <depto id="SF">Santa Fe</depto>
-</departamentos>`,
-    PE: `<?xml version="1.0" encoding="UTF-8"?>
-<departamentos>
-  <depto id="LIM">Lima</depto>
-  <depto id="ARE">Arequipa</depto>
-  <depto id="CUS">Cusco</depto>
-</departamentos>`,
-    CL: `<?xml version="1.0" encoding="UTF-8"?>
-<departamentos>
-  <depto id="RM">Región Metropolitana</depto>
-  <depto id="VAL">Valparaíso</depto>
-  <depto id="BIO">Biobío</depto>
-</departamentos>`
-  };
+  // ─── Datos en memoria (se cargan una sola vez) ────────────────────────────
+  let DB = { paises: [], departamentos: [], ciudades: [] };
+  let xmlCargado = false;
 
-  const XML_CIUDADES = {
-    ANT: `<ciudades><ciudad id="MDE">Medellín</ciudad><ciudad id="ENV">Envigado</ciudad><ciudad id="ITG">Itagüí</ciudad></ciudades>`,
-    CUN: `<ciudades><ciudad id="BOG">Bogotá</ciudad><ciudad id="SOA">Soacha</ciudad><ciudad id="CHI">Chía</ciudad></ciudades>`,
-    VAC: `<ciudades><ciudad id="CAL">Cali</ciudad><ciudad id="BGA">Buenaventura</ciudad><ciudad id="TUL">Tuluá</ciudad></ciudades>`,
-    ATL: `<ciudades><ciudad id="BAQ">Barranquilla</ciudad><ciudad id="SOL">Soledad</ciudad></ciudades>`,
-    CDMX: `<ciudades><ciudad id="IZT">Iztapalapa</ciudad><ciudad id="GAM">Gustavo A. Madero</ciudad></ciudades>`,
-    JAL: `<ciudades><ciudad id="GDL">Guadalajara</ciudad><ciudad id="ZAP">Zapopan</ciudad></ciudades>`,
-    NLE: `<ciudades><ciudad id="MTY">Monterrey</ciudad><ciudad id="SAN">San Nicolás</ciudad></ciudades>`,
-    PUE: `<ciudades><ciudad id="PUE">Puebla</ciudad><ciudad id="TEC">Tehuacán</ciudad></ciudades>`,
-    BA: `<ciudades><ciudad id="LAPLATA">La Plata</ciudad><ciudad id="MDP">Mar del Plata</ciudad></ciudades>`,
-    CBA: `<ciudades><ciudad id="CBA">Córdoba</ciudad><ciudad id="VG">Villa General Belgrano</ciudad></ciudades>`,
-    SF: `<ciudades><ciudad id="ROS">Rosario</ciudad><ciudad id="SFE">Santa Fe</ciudad></ciudades>`,
-    LIM: `<ciudades><ciudad id="LIM">Lima</ciudad><ciudad id="MIR">Miraflores</ciudad></ciudades>`,
-    ARE: `<ciudades><ciudad id="ARE">Arequipa</ciudad><ciudad id="CAM">Camaná</ciudad></ciudades>`,
-    CUS: `<ciudades><ciudad id="CUS">Cusco</ciudad><ciudad id="MCC">Machu Picchu</ciudad></ciudades>`,
-    RM: `<ciudades><ciudad id="SCL">Santiago</ciudad><ciudad id="PUE">Puente Alto</ciudad></ciudades>`,
-    VAL: `<ciudades><ciudad id="VAL">Valparaíso</ciudad><ciudad id="VIN">Viña del Mar</ciudad></ciudades>`,
-    BIO: `<ciudades><ciudad id="CON">Concepción</ciudad><ciudad id="TAL">Talcahuano</ciudad></ciudades>`
-  };
+  // ─── Carga del XML externo via fetch ─────────────────────────────────────
+  async function cargarXML() {
+    try {
+      const res = await fetch(XML_URL);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const txt = await res.text();
+      const xml = new DOMParser().parseFromString(txt, 'application/xml');
 
-  // ─── Helpers XML ─────────────────────────────────────────────────────────
-  function parseXML(xmlStr) {
-    const parser = new DOMParser();
-    return parser.parseFromString(xmlStr, 'application/xml');
+      // Verificar errores de parseo XML
+      if (xml.querySelector('parsererror')) throw new Error('XML malformado');
+
+      procesarXML(xml);
+    } catch (err) {
+      console.error('Error cargando ' + XML_URL + ':', err);
+      const sel = document.getElementById('pais');
+      sel.innerHTML = '<option value="">⚠ Error al cargar datos</option>';
+      setLoading('field-pais', false);
+    }
   }
 
-  function simulateAjax(xmlStr, delay = 600) {
-    return new Promise(resolve => setTimeout(() => resolve(parseXML(xmlStr)), delay));
+  function getText(record, tag) {
+    const el = record.querySelector(tag);
+    return el ? el.textContent.trim() : '';
   }
 
+  function procesarXML(xml) {
+    // Limpiar DB
+    DB = { paises: [], departamentos: [], ciudades: [] };
+
+    xml.querySelectorAll('record').forEach(rec => {
+      const tipo = getText(rec, 'Dy');
+      const nombre_attr = rec.getAttribute('name') || '';
+
+      if (tipo === 'pais') {
+        // El id del país es el sufijo numérico del atributo name (ej: pais_2582 → "2582")
+        const id = nombre_attr.replace('pais_', '');
+        DB.paises.push({
+          id,
+          nombre: getText(rec, 'pais_nombre'),
+          codigo: getText(rec, 'pais_codigo')
+        });
+
+      } else if (tipo === 'departamento') {
+        const id = getText(rec, 'Dk');
+        DB.departamentos.push({
+          id,
+          nombre: getText(rec, 'departamento_nombre'),
+          codigo: getText(rec, 'departamento_codigo'),
+          pais_id: getText(rec, 'departamento_pais')
+        });
+
+      } else if (tipo === 'ciudad') {
+        const id = getText(rec, 'Dk');
+        DB.ciudades.push({
+          id,
+          nombre: getText(rec, 'ciudad_nombre'),
+          codigo: getText(rec, 'ciudad_codigo'),
+          depto_id: getText(rec, 'ciudad_departamento')
+        });
+      }
+    });
+
+    xmlCargado = true;
+  }
+
+  // ─── Helpers ──────────────────────────────────────────────────────────────
   function setLoading(fieldId, loading) {
     document.getElementById(fieldId).classList.toggle('loading', loading);
   }
 
-  function populateSelect(selectEl, nodes, tagName, defaultTxt) {
-    selectEl.innerHTML = `<option value="">${defaultTxt}</option>`;
-    nodes.querySelectorAll(tagName).forEach(node => {
+  function fillSelect(sel, items, labelKey, defaultTxt) {
+    sel.innerHTML = `<option value="">${defaultTxt}</option>`;
+    // Ordenar alfabéticamente
+    [...items].sort((a, b) => a[labelKey].localeCompare(b[labelKey])).forEach(item => {
       const opt = document.createElement('option');
-      opt.value = node.getAttribute('id');
-      opt.textContent = node.textContent.trim();
-      selectEl.appendChild(opt);
+      opt.value = item.id;
+      opt.textContent = item[labelKey].charAt(0) + item[labelKey].slice(1).toLowerCase();
+      sel.appendChild(opt);
     });
-    selectEl.disabled = false;
+    sel.disabled = false;
   }
 
   // ─── Carga inicial de países ──────────────────────────────────────────────
   async function cargarPaises() {
     setLoading('field-pais', true);
-    const xml = await simulateAjax(XML_PAISES, 800);
+    await cargarXML();
     const sel = document.getElementById('pais');
-    populateSelect(sel, xml, 'pais', '— Seleccione país —');
+    fillSelect(sel, DB.paises, 'nombre', '— Seleccione país —');
     setLoading('field-pais', false);
   }
 
-  // ─── Cambio de país → cargar departamentos ────────────────────────────────
-  document.getElementById('pais').addEventListener('change', async function () {
+  // ─── Cambio de país → filtrar departamentos ───────────────────────────────
+  document.getElementById('pais').addEventListener('change', function () {
     const paisId = this.value;
     const depSel = document.getElementById('departamento');
     const citSel = document.getElementById('ciudad');
 
-    depSel.disabled = true;
-    depSel.innerHTML = '<option value="">— Cargando… —</option>';
     citSel.disabled = true;
     citSel.innerHTML = '<option value="">Seleccione departamento</option>';
-
-    clearError('pais');
-    clearError('departamento');
-    clearError('ciudad');
+    clearError('pais'); clearError('departamento'); clearError('ciudad');
 
     if (!paisId) {
+      depSel.disabled = true;
       depSel.innerHTML = '<option value="">Seleccione país primero</option>';
       return;
     }
 
     setLoading('field-departamento', true);
-    const xml = await simulateAjax(XML_DEPARTAMENTOS[paisId] || '<departamentos/>', 700);
-    populateSelect(depSel, xml, 'depto', '— Seleccione departamento —');
-    setLoading('field-departamento', false);
+    setTimeout(() => {
+      const deptos = DB.departamentos.filter(d => d.pais_id === paisId);
+      fillSelect(depSel, deptos, 'nombre', '— Seleccione departamento —');
+      setLoading('field-departamento', false);
+    }, 300);
   });
 
-  // ─── Cambio de departamento → cargar ciudades ─────────────────────────────
-  document.getElementById('departamento').addEventListener('change', async function () {
+  // ─── Cambio de departamento → filtrar ciudades ────────────────────────────
+  document.getElementById('departamento').addEventListener('change', function () {
     const depId = this.value;
     const citSel = document.getElementById('ciudad');
-
-    citSel.disabled = true;
-    citSel.innerHTML = '<option value="">— Cargando… —</option>';
-    clearError('departamento');
-    clearError('ciudad');
+    clearError('departamento'); clearError('ciudad');
 
     if (!depId) {
+      citSel.disabled = true;
       citSel.innerHTML = '<option value="">Seleccione departamento</option>';
       return;
     }
 
     setLoading('field-ciudad', true);
-    const xml = await simulateAjax(XML_CIUDADES[depId] || '<ciudades/>', 600);
-    populateSelect(citSel, xml, 'ciudad', '— Seleccione ciudad —');
-    setLoading('field-ciudad', false);
+    setTimeout(() => {
+      const ciudades = DB.ciudades.filter(c => c.depto_id === depId);
+      fillSelect(citSel, ciudades, 'nombre', '— Seleccione ciudad —');
+      setLoading('field-ciudad', false);
+    }, 300);
   });
 
   // ─── Validaciones ─────────────────────────────────────────────────────────
