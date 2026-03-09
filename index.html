@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Formulario de Registro</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f4f1eb;
+      --card: #fffdf8;
+      --ink: #1a1714;
+      --muted: #7a7368;
+      --accent: #c0392b;
+      --accent-soft: #f9ebe9;
+      --border: #ddd8cc;
+      --success: #2d6a4f;
+      --radius: 6px;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 3rem 2.5rem 2.5rem;
+      width: 100%;
+      max-width: 560px;
+      box-shadow: 0 4px 32px rgba(0,0,0,0.07);
+    }
+
+    .card-header {
+      margin-bottom: 2.5rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+    }
+
+    .card-header h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2rem;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+
+    .card-header p {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-top: 0.4rem;
+      font-weight: 300;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.2rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      position: relative;
+    }
+
+    .field.full { grid-column: 1 / -1; }
+
+    label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    label .req {
+      color: var(--accent);
+      margin-left: 2px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 0.7rem 0.9rem;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      color: var(--ink);
+      background: var(--card);
+      transition: border-color 0.2s, box-shadow 0.2s;
+      appearance: none;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--ink);
+      box-shadow: 0 0 0 3px rgba(26,23,20,0.08);
+    }
+
+    input.error, select.error {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    input.valid {
+      border-color: var(--success);
+    }
+
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%237a7368' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.9rem center;
+      padding-right: 2.2rem;
+      cursor: pointer;
+    }
+
+    select:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .error-msg {
+      font-size: 0.75rem;
+      color: var(--accent);
+      font-weight: 500;
+      min-height: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .error-msg::before {
+      content: '!';
+      background: var(--accent);
+      color: white;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      font-size: 0.65rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .spinner {
+      display: none;
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--border);
+      border-top-color: var(--muted);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      position: absolute;
+      right: 0.9rem;
+      top: 2.4rem;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .field.loading .spinner { display: block; }
+    .field.loading select { padding-right: 2.8rem; }
+
+    .actions {
+      margin-top: 2rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 0.8rem;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      padding: 0.7rem 1.6rem;
+      border-radius: var(--radius);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      border: 1.5px solid transparent;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--muted);
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .btn-primary {
+      background: var(--ink);
+      color: var(--card);
+      letter-spacing: 0.04em;
+    }
+
+    .btn-primary:hover {
+      background: #2d2926;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+    }
+
+    .btn-primary:active { transform: translateY(0); }
+
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: var(--success);
+      color: white;
+      padding: 1rem 1.5rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.4s cubic-bezier(0.34,1.56,0.64,1);
+      z-index: 999;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    @media (max-width: 480px) {
+      .card { padding: 2rem 1.2rem; }
+      .form-grid { grid-template-columns: 1fr; }
+      .field.full { grid-column: 1; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="card-header">
+    <h1>Formulario de Envío</h1>
+    <p>Complete los datos de recepción del pedido.</p>
+  </div>
+
+  <form id="mainForm" novalidate>
+    <div class="form-grid">
+
+      <!-- Nombre -->
+      <div class="field full">
+        <label for="nombre">Nombre completo <span class="req">*</span></label>
+        <input type="text" id="nombre" placeholder="Ej. María García López" autocomplete="name"/>
+        <span class="error-msg" id="err-nombre"></span>
+      </div>
+
+      <!-- Teléfono -->
+      <div class="field full">
+        <label for="telefono">Teléfono <span class="req">*</span></label>
+        <input type="tel" id="telefono" placeholder="Ej. +57 300 123 4567" autocomplete="tel"/>
+        <span class="error-msg" id="err-telefono"></span>
+      </div>
+
+      <!-- Dirección -->
+      <div class="field full">
+        <label for="direccion">Dirección de recepción <span class="req">*</span></label>
+        <input type="text" id="direccion" placeholder="Calle, número, apartamento…" autocomplete="street-address"/>
+        <span class="error-msg" id="err-direccion"></span>
+      </div>
+
+      <!-- País -->
+      <div class="field full" id="field-pais">
+        <label for="pais">País <span class="req">*</span></label>
+        <select id="pais">
+          <option value="">Cargando…</option>
+        </select>
+        <div class="spinner"></div>
+        <span class="error-msg" id="err-pais"></span>
+      </div>
+
+      <!-- Departamento -->
+      <div class="field" id="field-departamento">
+        <label for="departamento">Departamento <span class="req">*</span></label>
+        <select id="departamento" disabled>
+          <option value="">Seleccione país primero</option>
+        </select>
+        <div class="spinner"></div>
+        <span class="error-msg" id="err-departamento"></span>
+      </div>
+
+      <!-- Ciudad -->
+      <div class="field" id="field-ciudad">
+        <label for="ciudad">Ciudad <span class="req">*</span></label>
+        <select id="ciudad" disabled>
+          <option value="">Seleccione departamento</option>
+        </select>
+        <div class="spinner"></div>
+        <span class="error-msg" id="err-ciudad"></span>
+      </div>
+
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn btn-ghost" onclick="resetForm()">Limpiar</button>
+      <button type="submit" class="btn btn-primary">Enviar formulario →</button>
+    </div>
+  </form>
+</div>
+
+<div class="toast" id="toast">✓ Formulario enviado correctamente</div>
+
+<script>
+  // ─── XML de datos simulado (reemplaza por tu endpoint real) ───────────────
+  const XML_PAISES = `<?xml version="1.0" encoding="UTF-8"?>
+<paises>
+  <pais id="CO">Colombia</pais>
+  <pais id="MX">México</pais>
+  <pais id="AR">Argentina</pais>
+  <pais id="PE">Perú</pais>
+  <pais id="CL">Chile</pais>
+</paises>`;
+
+  const XML_DEPARTAMENTOS = {
+    CO: `<?xml version="1.0" encoding="UTF-8"?>
+<departamentos>
+  <depto id="ANT">Antioquia</depto>
+  <depto id="CUN">Cundinamarca</depto>
+  <depto id="VAC">Valle del Cauca</depto>
+  <depto id="ATL">Atlántico</depto>
+</departamentos>`,
+    MX: `<?xml version="1.0" encoding="UTF-8"?>
+<departamentos>
+  <depto id="CDMX">Ciudad de México</depto>
+  <depto id="JAL">Jalisco</depto>
+  <depto id="NLE">Nuevo León</depto>
+  <depto id="PUE">Puebla</depto>
+</departamentos>`,
+    AR: `<?xml version="1.0" encoding="UTF-8"?>
+<departamentos>
+  <depto id="BA">Buenos Aires</depto>
+  <depto id="CBA">Córdoba</depto>
+  <depto id="SF">Santa Fe</depto>
+</departamentos>`,
+    PE: `<?xml version="1.0" encoding="UTF-8"?>
+<departamentos>
+  <depto id="LIM">Lima</depto>
+  <depto id="ARE">Arequipa</depto>
+  <depto id="CUS">Cusco</depto>
+</departamentos>`,
+    CL: `<?xml version="1.0" encoding="UTF-8"?>
+<departamentos>
+  <depto id="RM">Región Metropolitana</depto>
+  <depto id="VAL">Valparaíso</depto>
+  <depto id="BIO">Biobío</depto>
+</departamentos>`
+  };
+
+  const XML_CIUDADES = {
+    ANT: `<ciudades><ciudad id="MDE">Medellín</ciudad><ciudad id="ENV">Envigado</ciudad><ciudad id="ITG">Itagüí</ciudad></ciudades>`,
+    CUN: `<ciudades><ciudad id="BOG">Bogotá</ciudad><ciudad id="SOA">Soacha</ciudad><ciudad id="CHI">Chía</ciudad></ciudades>`,
+    VAC: `<ciudades><ciudad id="CAL">Cali</ciudad><ciudad id="BGA">Buenaventura</ciudad><ciudad id="TUL">Tuluá</ciudad></ciudades>`,
+    ATL: `<ciudades><ciudad id="BAQ">Barranquilla</ciudad><ciudad id="SOL">Soledad</ciudad></ciudades>`,
+    CDMX: `<ciudades><ciudad id="IZT">Iztapalapa</ciudad><ciudad id="GAM">Gustavo A. Madero</ciudad></ciudades>`,
+    JAL: `<ciudades><ciudad id="GDL">Guadalajara</ciudad><ciudad id="ZAP">Zapopan</ciudad></ciudades>`,
+    NLE: `<ciudades><ciudad id="MTY">Monterrey</ciudad><ciudad id="SAN">San Nicolás</ciudad></ciudades>`,
+    PUE: `<ciudades><ciudad id="PUE">Puebla</ciudad><ciudad id="TEC">Tehuacán</ciudad></ciudades>`,
+    BA: `<ciudades><ciudad id="LAPLATA">La Plata</ciudad><ciudad id="MDP">Mar del Plata</ciudad></ciudades>`,
+    CBA: `<ciudades><ciudad id="CBA">Córdoba</ciudad><ciudad id="VG">Villa General Belgrano</ciudad></ciudades>`,
+    SF: `<ciudades><ciudad id="ROS">Rosario</ciudad><ciudad id="SFE">Santa Fe</ciudad></ciudades>`,
+    LIM: `<ciudades><ciudad id="LIM">Lima</ciudad><ciudad id="MIR">Miraflores</ciudad></ciudades>`,
+    ARE: `<ciudades><ciudad id="ARE">Arequipa</ciudad><ciudad id="CAM">Camaná</ciudad></ciudades>`,
+    CUS: `<ciudades><ciudad id="CUS">Cusco</ciudad><ciudad id="MCC">Machu Picchu</ciudad></ciudades>`,
+    RM: `<ciudades><ciudad id="SCL">Santiago</ciudad><ciudad id="PUE">Puente Alto</ciudad></ciudades>`,
+    VAL: `<ciudades><ciudad id="VAL">Valparaíso</ciudad><ciudad id="VIN">Viña del Mar</ciudad></ciudades>`,
+    BIO: `<ciudades><ciudad id="CON">Concepción</ciudad><ciudad id="TAL">Talcahuano</ciudad></ciudades>`
+  };
+
+  // ─── Helpers XML ─────────────────────────────────────────────────────────
+  function parseXML(xmlStr) {
+    const parser = new DOMParser();
+    return parser.parseFromString(xmlStr, 'application/xml');
+  }
+
+  function simulateAjax(xmlStr, delay = 600) {
+    return new Promise(resolve => setTimeout(() => resolve(parseXML(xmlStr)), delay));
+  }
+
+  function setLoading(fieldId, loading) {
+    document.getElementById(fieldId).classList.toggle('loading', loading);
+  }
+
+  function populateSelect(selectEl, nodes, tagName, defaultTxt) {
+    selectEl.innerHTML = `<option value="">${defaultTxt}</option>`;
+    nodes.querySelectorAll(tagName).forEach(node => {
+      const opt = document.createElement('option');
+      opt.value = node.getAttribute('id');
+      opt.textContent = node.textContent.trim();
+      selectEl.appendChild(opt);
+    });
+    selectEl.disabled = false;
+  }
+
+  // ─── Carga inicial de países ──────────────────────────────────────────────
+  async function cargarPaises() {
+    setLoading('field-pais', true);
+    const xml = await simulateAjax(XML_PAISES, 800);
+    const sel = document.getElementById('pais');
+    populateSelect(sel, xml, 'pais', '— Seleccione país —');
+    setLoading('field-pais', false);
+  }
+
+  // ─── Cambio de país → cargar departamentos ────────────────────────────────
+  document.getElementById('pais').addEventListener('change', async function () {
+    const paisId = this.value;
+    const depSel = document.getElementById('departamento');
+    const citSel = document.getElementById('ciudad');
+
+    depSel.disabled = true;
+    depSel.innerHTML = '<option value="">— Cargando… —</option>';
+    citSel.disabled = true;
+    citSel.innerHTML = '<option value="">Seleccione departamento</option>';
+
+    clearError('pais');
+    clearError('departamento');
+    clearError('ciudad');
+
+    if (!paisId) {
+      depSel.innerHTML = '<option value="">Seleccione país primero</option>';
+      return;
+    }
+
+    setLoading('field-departamento', true);
+    const xml = await simulateAjax(XML_DEPARTAMENTOS[paisId] || '<departamentos/>', 700);
+    populateSelect(depSel, xml, 'depto', '— Seleccione departamento —');
+    setLoading('field-departamento', false);
+  });
+
+  // ─── Cambio de departamento → cargar ciudades ─────────────────────────────
+  document.getElementById('departamento').addEventListener('change', async function () {
+    const depId = this.value;
+    const citSel = document.getElementById('ciudad');
+
+    citSel.disabled = true;
+    citSel.innerHTML = '<option value="">— Cargando… —</option>';
+    clearError('departamento');
+    clearError('ciudad');
+
+    if (!depId) {
+      citSel.innerHTML = '<option value="">Seleccione departamento</option>';
+      return;
+    }
+
+    setLoading('field-ciudad', true);
+    const xml = await simulateAjax(XML_CIUDADES[depId] || '<ciudades/>', 600);
+    populateSelect(citSel, xml, 'ciudad', '— Seleccione ciudad —');
+    setLoading('field-ciudad', false);
+  });
+
+  // ─── Validaciones ─────────────────────────────────────────────────────────
+  const rules = {
+    nombre: {
+      validate: v => v.trim().length >= 3,
+      msg: 'Ingrese su nombre completo (mínimo 3 caracteres).'
+    },
+    telefono: {
+      validate: v => /^[\+]?[\d\s\-\(\)]{7,15}$/.test(v.trim()),
+      msg: 'Ingrese un número de teléfono válido.'
+    },
+    direccion: {
+      validate: v => v.trim().length >= 5,
+      msg: 'La dirección debe tener al menos 5 caracteres.'
+    },
+    pais: {
+      validate: v => v !== '',
+      msg: 'Seleccione un país.'
+    },
+    departamento: {
+      validate: v => v !== '',
+      msg: 'Seleccione un departamento.'
+    },
+    ciudad: {
+      validate: v => v !== '',
+      msg: 'Seleccione una ciudad.'
+    }
+  };
+
+  function getVal(id) {
+    const el = document.getElementById(id);
+    return el ? el.value : '';
+  }
+
+  function showError(id, msg) {
+    const el = document.getElementById(id);
+    const err = document.getElementById('err-' + id);
+    if (el) el.classList.add('error');
+    if (err) err.textContent = msg;
+  }
+
+  function clearError(id) {
+    const el = document.getElementById(id);
+    const err = document.getElementById('err-' + id);
+    if (el) { el.classList.remove('error'); el.classList.remove('valid'); }
+    if (err) err.textContent = '';
+  }
+
+  function markValid(id) {
+    const el = document.getElementById(id);
+    if (el && el.tagName === 'INPUT') {
+      el.classList.remove('error');
+      el.classList.add('valid');
+    }
+    const err = document.getElementById('err-' + id);
+    if (err) err.textContent = '';
+  }
+
+  // Validación en tiempo real para inputs
+  ['nombre', 'telefono', 'direccion'].forEach(id => {
+    document.getElementById(id).addEventListener('input', function () {
+      if (rules[id].validate(this.value)) {
+        markValid(id);
+      } else {
+        clearError(id);
+      }
+    });
+
+    document.getElementById(id).addEventListener('blur', function () {
+      if (!rules[id].validate(this.value)) {
+        showError(id, rules[id].msg);
+      }
+    });
+  });
+
+  function validateAll() {
+    let valid = true;
+    Object.keys(rules).forEach(id => {
+      const v = getVal(id);
+      if (!rules[id].validate(v)) {
+        showError(id, rules[id].msg);
+        valid = false;
+      } else {
+        markValid(id);
+      }
+    });
+    return valid;
+  }
+
+  // ─── Submit ───────────────────────────────────────────────────────────────
+  document.getElementById('mainForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (validateAll()) {
+      showToast();
+    } else {
+      // Scroll al primer error
+      const firstErr = document.querySelector('.error');
+      if (firstErr) firstErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  });
+
+  function resetForm() {
+    document.getElementById('mainForm').reset();
+    Object.keys(rules).forEach(id => clearError(id));
+    const depSel = document.getElementById('departamento');
+    const citSel = document.getElementById('ciudad');
+    depSel.disabled = true;
+    depSel.innerHTML = '<option value="">Seleccione país primero</option>';
+    citSel.disabled = true;
+    citSel.innerHTML = '<option value="">Seleccione departamento</option>';
+  }
+
+  function showToast() {
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3500);
+  }
+
+  // ─── Init ─────────────────────────────────────────────────────────────────
+  cargarPaises();
+</script>
+</body>
+</html>
